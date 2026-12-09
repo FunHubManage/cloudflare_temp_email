@@ -256,6 +256,8 @@ onMounted(async () => {
                             </div>
                         </div>
 
+                        <SendAttachments v-model:files="attachmentFiles" :disabled="sending" />
+
                         <div v-if="isPreview && sendMailModel.contentType !== 'text'" class="compose-preview">
                             <ShadowHtmlComponent :htmlContent="previewContent" :isDark="isDark" />
                         </div>
@@ -268,7 +270,6 @@ onMounted(async () => {
                             v-model:value="sendMailModel.content" :placeholder="t('contentPlaceholder')"
                             :input-props="{ 'aria-label': t('content') }"
                             :autosize="{ minRows: 14, maxRows: 24 }" />
-                        <SendAttachments v-model:files="attachmentFiles" :disabled="sending" />
                     </div>
 
                     <div class="composer-actions">

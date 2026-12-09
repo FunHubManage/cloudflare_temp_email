@@ -77,7 +77,7 @@ const remove = (index) => {
 <style scoped>
 .send-attachments {
     padding: 10px 14px;
-    border-top: 1px solid rgba(128, 128, 128, 0.18);
+    border-bottom: 1px solid rgba(128, 128, 128, 0.18);
 }
 
 .send-attachments-bar {
