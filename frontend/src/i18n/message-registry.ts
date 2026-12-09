@@ -333,6 +333,36 @@ export const MESSAGE_REGISTRY = {
       "zh": "取消全选"
     }
   },
+  "components.SendAttachments": {
+    "chooseAttachments": {
+      "en": "Add attachments",
+      "zh": "添加附件"
+    },
+    "attachmentHelp": {
+      "en": "Up to 10 files, 3 MB in total. You can also drop files here.",
+      "zh": "最多 10 个文件，合计 3 MB，也可以把文件拖到这里。"
+    },
+    "attachmentSummary": {
+      "en": "{count} file(s) · {size} / {max}",
+      "zh": "{count} 个文件 · {size} / {max}"
+    },
+    "attachmentCount": {
+      "en": "Choose at most 10 attachments.",
+      "zh": "附件最多 10 个文件。"
+    },
+    "attachmentSize": {
+      "en": "Attachments exceed 3 MB in total.",
+      "zh": "附件合计不能超过 3 MB。"
+    },
+    "attachmentName": {
+      "en": "Invalid attachment filename.",
+      "zh": "附件文件名无效，请移除特殊字符或缩短文件名。"
+    },
+    "attachmentRead": {
+      "en": "Unable to read attachment. Please select it again.",
+      "zh": "无法读取附件，请重新选择。"
+    }
+  },
   "components.AddressSelect": {
     "selectMailbox": {
       "en": "Select Mailbox",

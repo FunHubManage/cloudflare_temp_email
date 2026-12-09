@@ -6,16 +6,21 @@ import { computed, onMounted, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { SendRound } from '@vicons/material'
 import AdminContact from '../common/AdminContact.vue'
 import ShadowHtmlComponent from '../../components/ShadowHtmlComponent.vue'
+import SendAttachments from '../../components/SendAttachments.vue'
 
 import { useGlobalState } from '../../store'
 import { api } from '../../api'
 import { blockRemoteContent } from '../../utils/remote-content-policy'
 import { sanitizeHtml } from '../../utils/sanitize-html'
+import { encodeAttachments, isAttachmentError } from '../../utils/send-attachments'
 
 const message = useMessage()
 const isPreview = ref(false)
 const editorRef = shallowRef()
 const sending = ref(false)
+// attachments are kept in memory only, never in the saved draft
+const attachmentFiles = shallowRef([])
+const { t: attachmentT } = useScopedI18n('components.SendAttachments')
 
 
 const {
@@ -99,6 +104,8 @@ const send = async () => {
 
     sending.value = true
     try {
+        const attachments = await encodeAttachments(attachmentFiles.value)
+        if (attachments.length) payload.attachments = attachments
         await api.fetch(`/api/send_mail`,
             {
                 method: 'POST',
@@ -112,11 +119,12 @@ const send = async () => {
             contentType: 'text',
             content: "",
         }
+        attachmentFiles.value = []
         isPreview.value = false
         message.success(t("successSend"));
         indexTab.value = 'sendbox'
     } catch (error) {
-        message.error(error.message || "error");
+        message.error(isAttachmentError(error) ? attachmentT(error.message) : error.message || "error");
     } finally {
         sending.value = false
     }
@@ -260,6 +268,7 @@ onMounted(async () => {
                             v-model:value="sendMailModel.content" :placeholder="t('contentPlaceholder')"
                             :input-props="{ 'aria-label': t('content') }"
                             :autosize="{ minRows: 14, maxRows: 24 }" />
+                        <SendAttachments v-model:files="attachmentFiles" :disabled="sending" />
                     </div>
 
                     <div class="composer-actions">

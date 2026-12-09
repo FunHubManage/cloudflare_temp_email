@@ -27,7 +27,7 @@ export const sendMailbyAdmin = async (c: Context<HonoCustomType>) => {
     const {
         from_name, from_mail,
         to_mail, to_name,
-        subject, content, is_html
+        subject, content, is_html, attachments
     } = reqJson;
     try {
         await sendMail(c, from_mail, {
@@ -37,6 +37,7 @@ export const sendMailbyAdmin = async (c: Context<HonoCustomType>) => {
             subject: subject,
             content: content,
             is_html: is_html,
+            attachments: attachments,
         }, {
             isAdmin: true
         })

@@ -10,6 +10,7 @@
 
 ### Features
 
+- feat: |Send Mail| Compose forms (mailbox and admin; text/HTML/rich text) support attachments: up to 10 files, 3 MiB in total, delivered through Resend, SMTP or SEND_MAIL; the sendbox stores only attachment filename, type and size, never the file bytes
 - feat: |Admin| Add bulk mail with table controls for individual or multiple recipients (up to 100), dynamic subject/body variables, desktop side previews, stacked mobile previews and sequential sending; save drafts and progress in the current browser session and resume pending messages only after a pause
 - feat: |Webhook| Add email filters with condition/AND/OR/NOT nodes, nesting, string and native regex matching, visual/JSON editing and rule checking; preserve all original From headers while still removing attachments when From is missing or invalid (issue #1155)
 - feat: |User| Search bound mailboxes by email address in address management with accurate pagination (issue #1156)

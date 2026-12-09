@@ -11,6 +11,13 @@ import { GeoData } from '../models'
 import { handleListQuery, isSendMailBindingEnabled, updateAddressUpdatedAt } from '../common'
 import { getSendBalanceState, requestSendMailAccess } from './send_balance';
 import { ensureSendMailLimit, increaseSendMailLimitCount } from './send_mail_limit_utils';
+import { normalizeSendAttachments, toSendboxAttachments, SendAttachment } from './send_attachments';
+
+export type SendMailRequest = {
+    from_name: string, to_mail: string, to_name: string,
+    subject: string, content: string, is_html: boolean,
+    attachments?: SendAttachment[]
+}
 
 
 export const api = new Hono<HonoCustomType>()
@@ -33,10 +40,7 @@ api.post('/api/request_send_mail_access', async (c) => {
 
 export const sendMailToVerifyAddress = async (
     c: Context<HonoCustomType>, address: string,
-    reqJson: {
-        from_name: string, to_mail: string, to_name: string,
-        subject: string, content: string, is_html: boolean
-    }
+    reqJson: SendMailRequest
 ): Promise<void> => {
     const {
         from_name, to_mail, to_name,
@@ -50,6 +54,13 @@ export const sendMailToVerifyAddress = async (
         contentType: is_html ? 'text/html' : 'text/plain',
         data: content
     });
+    for (const attachment of reqJson.attachments || []) {
+        msg.addAttachment({
+            filename: attachment.filename,
+            contentType: attachment.mimeType,
+            data: attachment.content,
+        });
+    }
     const { EmailMessage } = await import('cloudflare:email');
     const message = new EmailMessage(address, to_mail, msg.asRaw());
     await c.env.SEND_MAIL.send(message);
@@ -57,10 +68,7 @@ export const sendMailToVerifyAddress = async (
 
 export const sendMailByBinding = async (
     c: Context<HonoCustomType>, address: string,
-    reqJson: {
-        from_name: string, to_mail: string, to_name: string,
-        subject: string, content: string, is_html: boolean
-    }
+    reqJson: SendMailRequest
 ): Promise<void> => {
     const {
         from_name, to_mail, to_name,
@@ -71,15 +79,20 @@ export const sendMailByBinding = async (
         to: to_name ? [`${to_name} <${to_mail}>`] : [to_mail],
         subject,
         ...(is_html ? { html: content } : { text: content }),
+        ...(reqJson.attachments?.length ? {
+            attachments: reqJson.attachments.map((attachment) => ({
+                disposition: "attachment" as const,
+                filename: attachment.filename,
+                type: attachment.mimeType,
+                content: attachment.content,
+            })),
+        } : {}),
     });
 }
 
 const sendMailByResend = async (
     c: Context<HonoCustomType>, address: string,
-    reqJson: {
-        from_name: string, to_mail: string, to_name: string,
-        subject: string, content: string, is_html: boolean
-    }
+    reqJson: SendMailRequest
 ): Promise<void> => {
     const mailDomain = getMailDomain(address);
     const token = c.env[
@@ -94,7 +107,14 @@ const sendMailByResend = async (
             html: reqJson.content,
         } : {
             text: reqJson.content,
-        })
+        }),
+        ...(reqJson.attachments?.length ? {
+            attachments: reqJson.attachments.map((attachment) => ({
+                filename: attachment.filename,
+                content: attachment.content,
+                contentType: attachment.mimeType,
+            })),
+        } : {}),
     });
     if (error) {
         throw new Error(`Resend error: ${error.name} ${error.message}`);
@@ -104,10 +124,7 @@ const sendMailByResend = async (
 
 const sendMailBySmtp = async (
     c: Context<HonoCustomType>, address: string,
-    reqJson: {
-        from_name: string, to_mail: string, to_name: string,
-        subject: string, content: string, is_html: boolean
-    },
+    reqJson: SendMailRequest,
     smtpOptions: WorkerMailerOptions
 ): Promise<void> => {
     await WorkerMailer.send(
@@ -123,17 +140,15 @@ const sendMailBySmtp = async (
             },
             subject: reqJson.subject,
             text: reqJson.is_html ? undefined : reqJson.content,
-            html: reqJson.is_html ? reqJson.content : undefined
+            html: reqJson.is_html ? reqJson.content : undefined,
+            ...(reqJson.attachments?.length ? { attachments: reqJson.attachments } : {}),
         }
     )
 }
 
 export const sendMail = async (
     c: Context<HonoCustomType>, address: string,
-    reqJson: {
-        from_name: string, to_mail: string, to_name: string,
-        subject: string, content: string, is_html: boolean
-    },
+    reqJson: SendMailRequest,
     options?: {
         isAdmin?: boolean
     }
@@ -174,6 +189,8 @@ export const sendMail = async (
     if (!content) {
         throw new Error(msgs.ContentEmptyMsg)
     }
+    // validate attachments before any quota or provider call
+    reqJson = { ...reqJson, attachments: normalizeSendAttachments(reqJson.attachments, msgs) };
     await ensureSendMailLimit(c);
 
     // send to verified address list, do not update balance
@@ -235,6 +252,7 @@ export const sendMail = async (
         const body = {
             version: "v2",
             ...reqJson,
+            attachments: toSendboxAttachments(reqJson.attachments),
             geoData: geoData,
         };
         const { success: success2 } = await c.env.DB.prepare(
@@ -264,8 +282,8 @@ api.post('/external/api/send_mail', async (c) => {
     const body = await c.req.json();
     try {
         const { address } = await verifyAddressToken(c, body?.token);
-        const { from_name, to_mail, to_name, subject, content, is_html } = body;
-        const reqJson = { from_name, to_mail, to_name, subject, content, is_html };
+        const { from_name, to_mail, to_name, subject, content, is_html, attachments } = body;
+        const reqJson = { from_name, to_mail, to_name, subject, content, is_html, attachments };
         await sendMail(c, address as string, reqJson);
         return c.json({ status: "ok" })
     } catch (e) {

@@ -77,6 +77,11 @@ export type LocaleMessages = {
     AddressBlockedMsg: string
     SubjectEmptyMsg: string
     ContentEmptyMsg: string
+    AttachmentTooManyMsg: string
+    AttachmentInvalidNameMsg: string
+    AttachmentInvalidTypeMsg: string
+    AttachmentTooLargeMsg: string
+    AttachmentInvalidContentMsg: string
     AlreadyRequestedMsg: string
     EnableResendOrSmtpMsg: string
     EnableResendOrSmtpOrSendMailMsg: string
